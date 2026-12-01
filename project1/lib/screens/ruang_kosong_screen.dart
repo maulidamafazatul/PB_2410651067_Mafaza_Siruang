@@ -6,6 +6,8 @@ import '../widgets/page_header.dart';
 import '../widgets/unmuh_header.dart';
 import '../data/peminjaman_data.dart';
 import '../models/peminjaman.dart';
+import '../models/user_session.dart';
+import '../widgets/login_required_dialog.dart';
 import 'form_pengajuan_screen.dart';
 
 class RuangKosongScreen extends StatelessWidget {
@@ -52,6 +54,11 @@ class RuangKosongScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: () async {
+                  // Tamu harus login dulu sebelum mengajukan peminjaman.
+                  if (!UserSession.isLoggedIn) {
+                    showLoginRequiredDialog(context);
+                    return;
+                  }
                   final hasil = await Navigator.push<Peminjaman>(
                     context,
                     MaterialPageRoute(

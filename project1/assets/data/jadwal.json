@@ -1,0 +1,17 @@
+[
+    { "id": 1, "hari": "kemarin", "ruang": "B.101", "jam": "07:00–08:40", "dosen": "Pak Budi", "matkul": "Algoritma", "terisi": true },
+    { "id": 2, "hari": "kemarin", "ruang": "B.104", "jam": "09:00–10:40", "dosen": "Pak Satrio", "matkul": "IoT", "terisi": false },
+  
+    { "id": 3, "hari": "hari_ini", "ruang": "B.101", "jam": "07:00–08:40", "dosen": "Pak Budi", "matkul": "Algoritma", "terisi": true },
+    { "id": 4, "hari": "hari_ini", "ruang": "B.101", "jam": "09:00–10:40", "dosen": "Pak Agung", "matkul": "IoT", "terisi": true },
+    { "id": 5, "hari": "hari_ini", "ruang": "B.102", "jam": "07:00–08:40", "dosen": "Pak Dasuki", "matkul": "Web Dasar", "terisi": false },
+    { "id": 6, "hari": "hari_ini", "ruang": "B.102", "jam": "09:00–10:40", "dosen": "Pak Budi", "matkul": "Algoritma", "terisi": true },
+    { "id": 7, "hari": "hari_ini", "ruang": "B.103", "jam": "07:00–08:40", "dosen": "Pak Bagus", "matkul": "Web Lanjut", "terisi": true },
+    { "id": 8, "hari": "hari_ini", "ruang": "B.103", "jam": "09:00–10:40", "dosen": "Pak Ari", "matkul": "IoT", "terisi": true },
+    { "id": 9, "hari": "hari_ini", "ruang": "B.105", "jam": "07:00–08:40", "dosen": "Pak Rimba", "matkul": "English", "terisi": true },
+    { "id": 10, "hari": "hari_ini", "ruang": "B.107", "jam": "08:00–09:40", "dosen": "Pak Leo", "matkul": "Basis Data", "terisi": false },
+  
+    { "id": 11, "hari": "besok", "ruang": "B.101", "jam": "07:00–08:40", "dosen": "Pak Agung", "matkul": "IoT", "terisi": true },
+    { "id": 12, "hari": "besok", "ruang": "B.105", "jam": "09:00–10:40", "dosen": "Pak Rimba", "matkul": "English", "terisi": true },
+    { "id": 13, "hari": "besok", "ruang": "B.107", "jam": "08:00–09:40", "dosen": "Pak Leo", "matkul": "Basis Data", "terisi": false }
+  ]

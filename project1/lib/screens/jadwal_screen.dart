@@ -1,54 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../data/peminjaman_data.dart';
+import '../models/jadwal_item.dart';
 import '../models/peminjaman.dart';
+import '../models/user_session.dart';
+import '../services/jadwal_api_service.dart';
+import '../services/jadwal_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/info_card.dart';
+import '../widgets/login_required_dialog.dart';
 import '../widgets/page_header.dart';
 import '../widgets/unmuh_header.dart';
 import 'form_pengajuan_screen.dart';
 
-// Satu baris jadwal. terisi = true berarti ruangan sedang dipakai (tanda centang),
-// terisi = false berarti kosong dan bisa diajukan (tanda plus).
-class _Jadwal {
-  const _Jadwal(
-    this.ruang,
-    this.jam,
-    this.dosen,
-    this.matkul, {
-    this.terisi = true,
-  });
+// Pilihan sumber data jadwal.
+enum DataSource { api, local }
 
-  final String ruang;
-  final String jam;
-  final String dosen;
-  final String matkul;
-  final bool terisi;
-}
-
-// Data mock (fiktif), disesuaikan dengan desain Figma.
-const List<_Jadwal> _kemarin = [
-  _Jadwal('B.101', '07:00–08:40', 'Pak Budi', 'Algoritma'),
-  _Jadwal('B.104', '09:00–10:40', 'Pak Satrio', 'IoT', terisi: false),
-];
-
-const List<_Jadwal> _hariIni = [
-  _Jadwal('B.101', '07:00–08:40', 'Pak Budi', 'Algoritma'),
-  _Jadwal('B.101', '09:00–10:40', 'Pak Agung', 'IoT'),
-  _Jadwal('B.102', '07:00–08:40', 'Pak Dasuki', 'Web Dasar', terisi: false),
-  _Jadwal('B.102', '09:00–10:40', 'Pak Budi', 'Algoritma'),
-  _Jadwal('B.103', '07:00–08:40', 'Pak Bagus', 'Web Lanjut'),
-  _Jadwal('B.103', '09:00–10:40', 'Pak Ari', 'IoT'),
-  _Jadwal('B.105', '07:00–08:40', 'Pak Rimba', 'English'),
-  _Jadwal('B.107', '08:00–09:40', 'Pak Leo', 'Basis Data', terisi: false),
-];
-
-const List<_Jadwal> _besok = [
-  _Jadwal('B.101', '07:00–08:40', 'Pak Agung', 'IoT'),
-  _Jadwal('B.105', '09:00–10:40', 'Pak Rimba', 'English'),
-  _Jadwal('B.107', '08:00–09:40', 'Pak Leo', 'Basis Data', terisi: false),
-];
-
+// BAB 8: jadwal dari REST API (GitHub) atau Local JSON (assets/data/jadwal.json),
+// dengan loading, error (Coba Lagi), dan empty state.
 class JadwalScreen extends StatefulWidget {
   const JadwalScreen({super.key});
 
@@ -61,32 +30,43 @@ class _JadwalScreenState extends State<JadwalScreen> {
   int _selectedDay = 1;
   String _query = '';
   String? _tanggalPilihan;
+  DataSource _source = DataSource.local;
+  late Future<List<JadwalItem>> _future;
 
   final List<String> _labels = const ['Kemaren', 'Hari ini', 'Besok'];
+  final List<String> _hariKey = const ['kemarin', 'hari_ini', 'besok'];
 
-  // Data yang tampil: sesuai hari yang dipilih, lalu disaring oleh kolom cari.
-  List<_Jadwal> get _data {
-    List<_Jadwal> sumber;
-    switch (_selectedDay) {
-      case 0:
-        sumber = _kemarin;
-        break;
-      case 1:
-        sumber = _hariIni;
-        break;
-      case 2:
-        sumber = _besok;
-        break;
-      default:
-        sumber = const [];
+  @override
+  void initState() {
+    super.initState();
+    _future = _fetch();
+  }
+
+  // Memilih service sesuai sumber data yang dipilih.
+  Future<List<JadwalItem>> _fetch() {
+    if (_source == DataSource.api) {
+      return JadwalApiService().fetchJadwal();
     }
+    return JadwalService().loadJadwal();
+  }
+
+  // Dipanggil tombol "Coba Lagi".
+  void _reload() {
+    setState(() {
+      _future = _fetch();
+    });
+  }
+
+  // Menyaring data sesuai hari yang dipilih dan kata kunci pencarian.
+  List<JadwalItem> _filter(List<JadwalItem> semua) {
+    if (_selectedDay > 2) return []; // tanggal pilihan: belum ada datanya
+    final key = _hariKey[_selectedDay];
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return sumber;
-    return sumber
-        .where(
-          (j) => '${j.ruang} ${j.dosen} ${j.matkul}'.toLowerCase().contains(q),
-        )
-        .toList();
+    return semua.where((j) {
+      if (j.hari != key) return false;
+      if (q.isEmpty) return true;
+      return '${j.ruang} ${j.dosen} ${j.matkul}'.toLowerCase().contains(q);
+    }).toList();
   }
 
   Future<void> _pilihTanggal() async {
@@ -106,7 +86,12 @@ class _JadwalScreenState extends State<JadwalScreen> {
   }
 
   // Tanda plus pada ruangan kosong membuka form pengajuan.
+  // Tamu harus login dulu.
   Future<void> _ajukan() async {
+    if (!UserSession.isLoggedIn) {
+      showLoginRequiredDialog(context);
+      return;
+    }
     final hasil = await Navigator.push<Peminjaman>(
       context,
       MaterialPageRoute(builder: (context) => const FormPengajuanScreen()),
@@ -148,8 +133,6 @@ class _JadwalScreenState extends State<JadwalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final data = _data;
-
     return Column(
       children: [
         const UnmuhHeader(),
@@ -163,7 +146,32 @@ class _JadwalScreenState extends State<JadwalScreen> {
           },
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: SegmentedButton<DataSource>(
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: const [
+              ButtonSegment(
+                value: DataSource.api,
+                label: Text('REST API'),
+                icon: Icon(Icons.cloud_outlined),
+              ),
+              ButtonSegment(
+                value: DataSource.local,
+                label: Text('Local JSON'),
+                icon: Icon(Icons.folder_outlined),
+              ),
+            ],
+            selected: {_source},
+            onSelectionChanged: (selection) {
+              setState(() {
+                _source = selection.first;
+                _future = _fetch();
+              });
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Wrap(
             spacing: 8,
             runSpacing: 4,
@@ -194,28 +202,69 @@ class _JadwalScreenState extends State<JadwalScreen> {
           ),
         ),
         Expanded(
-          child: data.isEmpty
-              ? const Center(
+          child: FutureBuilder<List<JadwalItem>>(
+            future: _future,
+            builder: (context, snapshot) {
+              // 1. Loading state
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('Memuat jadwal...'),
+                    ],
+                  ),
+                );
+              }
+
+              // 2. Error state
+              if (snapshot.hasError) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('Jadwal gagal dimuat.'),
+                      const SizedBox(height: 8),
+                      ElevatedButton(
+                        onPressed: _reload,
+                        child: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              // 3. Empty state
+              final data = _filter(snapshot.data ?? []);
+              if (data.isEmpty) {
+                return const Center(
                   child: Text('Belum ada jadwal untuk pilihan ini.'),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: data.length,
-                  itemBuilder: (context, index) {
-                    final j = data[index];
-                    return InfoCard(
-                      title: '${j.ruang} · ${j.jam}',
-                      subtitle: '${j.dosen} · ${j.matkul}',
-                      trailing: j.terisi
-                          ? const Icon(Icons.check, color: AppColors.navy)
-                          : IconButton(
-                              icon: const Icon(Icons.add, color: AppColors.navy),
-                              tooltip: 'Ajukan peminjaman',
-                              onPressed: _ajukan,
-                            ),
-                    );
-                  },
-                ),
+                );
+              }
+
+              // 4. Data state
+              return ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: data.length,
+                itemBuilder: (context, index) {
+                  final j = data[index];
+                  return InfoCard(
+                    title: '${j.ruang} · ${j.jam}',
+                    subtitle: '${j.dosen} · ${j.matkul}',
+                    trailing: j.terisi
+                        ? const Icon(Icons.check, color: AppColors.navy)
+                        : IconButton(
+                            icon: const Icon(Icons.add, color: AppColors.navy),
+                            tooltip: 'Ajukan peminjaman',
+                            onPressed: _ajukan,
+                          ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ],
     );

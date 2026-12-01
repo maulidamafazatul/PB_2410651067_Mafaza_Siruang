@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../data/peminjaman_data.dart';
 import '../models/peminjaman.dart';
+import '../models/user_session.dart';
 import '../theme/app_colors.dart';
 import '../widgets/info_card.dart';
 import '../widgets/page_header.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/unmuh_header.dart';
 import 'form_pengajuan_screen.dart';
+import 'login_screen.dart';
 
 // BAB 7: daftar pengajuan dengan Create, Read, Update, Delete + empty state.
 class StatusPengajuanScreen extends StatefulWidget {
@@ -76,6 +78,16 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> {
     _pesan('Pengajuan "${data.kegiatan}" dihapus');
   }
 
+  // Logout: hapus status login lalu kembali ke halaman login.
+  void _keluar() {
+    UserSession.logout();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
   StatusBadge _badge(String status) {
     switch (status) {
       case 'Disetujui':
@@ -103,23 +115,67 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> {
   Widget build(BuildContext context) {
     final data = PeminjamanData.items;
 
+    // Tamu belum boleh melihat atau mengajukan peminjaman.
+    if (!UserSession.isLoggedIn) {
+      return Column(
+        children: [
+          const UnmuhHeader(),
+          const PageHeader(title: 'Status pengajuan saya'),
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.lock_outline, size: 48),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Masuk sebagai mahasiswa untuk melihat dan mengajukan peminjaman.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.orange,
+                        foregroundColor: AppColors.navy,
+                      ),
+                      onPressed: _keluar,
+                      child: const Text('Masuk'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       children: [
         const UnmuhHeader(),
         const PageHeader(title: 'Status pengajuan saya'),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.orange,
-                foregroundColor: AppColors.navy,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: _keluar,
+                child: const Text('Keluar'),
               ),
-              onPressed: _tambah,
-              icon: const Icon(Icons.add),
-              label: const Text('Ajukan'),
-            ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.orange,
+                  foregroundColor: AppColors.navy,
+                ),
+                onPressed: _tambah,
+                icon: const Icon(Icons.add),
+                label: const Text('Ajukan'),
+              ),
+            ],
           ),
         ),
         Expanded(
