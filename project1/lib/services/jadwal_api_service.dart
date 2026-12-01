@@ -10,8 +10,8 @@ class JadwalApiService {
   // GANTI dengan alamat Raw file jadwal.json di GitHub-mu.
   // Cara mengambilnya: buka file di GitHub, klik tombol "Raw", salin alamatnya.
   static const String url =
-      'https://raw.githubusercontent.com/USERNAME/REPO/main/assets/data/jadwal.json';
-
+      'https://raw.githubusercontent.com/maulidamafazatul/PB_2410651067_Mafaza_Siruang/4ff0d00db6abf0dfcd2110bf4f462a412f699731/project1/assets/data/jadwal.json';
+      
   Future<List<JadwalItem>> fetchJadwal() async {
     try {
       // GET request, dibatasi 10 detik supaya tidak menunggu tanpa kepastian.

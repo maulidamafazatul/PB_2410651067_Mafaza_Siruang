@@ -1,6 +1,5 @@
 // Model data BAB 7: satu objek = satu pengajuan peminjaman ruangan.
-// Field yang bisa diubah (Update) tidak memakai final.
-import 'dart:nativewrappers/_internal/vm/lib/ffi_patch.dart';
+
 
 class Peminjaman {
   final int id;
